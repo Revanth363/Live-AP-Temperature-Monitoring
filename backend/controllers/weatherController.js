@@ -1,8 +1,10 @@
 const Station = require("../models/Station");
+const { ensureFreshData } = require("../services/scraper");
 
 // GET /api/weather/all — all stations (no history, fast)
 // GET /api/weather/all — top 12 hottest stations
 const getAllStations = async (req, res) => {
+  await ensureFreshData();
   const stations = await Station.find({}, { history: 0 })
     .sort({ temperature: -1 })
     .limit(12);

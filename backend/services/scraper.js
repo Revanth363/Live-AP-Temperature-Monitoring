@@ -1,6 +1,5 @@
 const axios = require("axios");
 const cheerio = require("cheerio");
-const cron = require("node-cron");
 const dns = require("dns");
 const mongoose = require("mongoose");
 const Station = require("../models/Station");
@@ -8,14 +7,21 @@ const Station = require("../models/Station");
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const URL = process.env.SCRAPE_URL;
+const ONE_HOUR_MS = 1 * 60 * 60 * 1000;
+let inFlightScrape = null;
 
 async function scrapeAndSave() {
   if (!URL) {
     console.error("SCRAPE_URL is not set in .env");
     return;
   }
+
+  const targetUrl = process.env.SCRAPER_API_KEY
+    ? `http://api.scraperapi.com?api_key=${process.env.SCRAPER_API_KEY}&url=${encodeURIComponent(URL)}&country_code=in`
+    : URL;
+
   try {
-    const response = await axios.get(URL, { timeout: 10000 });
+    const response = await axios.get(targetUrl, { timeout: 30000 });
     console.log(`Scraper Status Code: ${response.status}`);
 
     const $ = cheerio.load(response.data);
@@ -76,13 +82,22 @@ async function scrapeAndSave() {
   }
 }
 
-function startScraperScheduler() {
-  console.log("Scraper scheduler started — scraping every 10 minutes");
-  scrapeAndSave();
-  cron.schedule("*/10 * * * *", () => {
-    console.log(`[${new Date().toLocaleTimeString()}] Running scraper...`);
-    scrapeAndSave();
-  });
+async function ensureFreshData() {
+  const info = await mongoose.connection.db
+    .collection("meta")
+    .findOne({ _id: "scraper_info" });
+
+  const isStale =
+    !info?.last_run || Date.now() - new Date(info.last_run).getTime() > ONE_HOUR_MS;
+
+  if (!isStale) return;
+
+  if (!inFlightScrape) {
+    inFlightScrape = scrapeAndSave().finally(() => {
+      inFlightScrape = null;
+    });
+  }
+  await inFlightScrape;
 }
 
-module.exports = { scrapeAndSave, startScraperScheduler };
+module.exports = { scrapeAndSave, ensureFreshData };
