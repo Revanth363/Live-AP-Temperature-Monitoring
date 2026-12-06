@@ -31,7 +31,6 @@ const WeatherTable = ({ stations, loading }) => {
         .updated-time { color: #888; font-size: 10px; white-space: nowrap; }
         @media (max-width: 700px) {
           .col-station { display: none; }
-          .col-updated { display: none; }
         }
       `}</style>
       <div style={{ overflowX: "auto" }}>
