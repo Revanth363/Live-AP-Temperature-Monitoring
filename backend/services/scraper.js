@@ -1,8 +1,11 @@
 const axios = require("axios");
 const cheerio = require("cheerio");
 const cron = require("node-cron");
+const dns = require("dns");
 const mongoose = require("mongoose");
 const Station = require("../models/Station");
+
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const URL = process.env.SCRAPE_URL;
 
