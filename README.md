@@ -49,7 +49,4 @@ npm install
 npm run dev
 ```
 
-## Deployment
-- **Database:** MongoDB Atlas (Free Tier)
-- **Backend:** Deploy `backend/` on **Render** (`npm start`)
-- **Frontend:** Deploy `frontend/` on **Vercel** (`npm run build`, output: `dist`)
+
